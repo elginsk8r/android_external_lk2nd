@@ -37,8 +37,10 @@ typedef unsigned short u_short;
 typedef unsigned int u_int;
 typedef unsigned long u_long;
 
+#if !__clang__
 #ifndef _SIZE_T_DEFINED_
 typedef unsigned long size_t;
+#endif
 #endif
 typedef long          ssize_t;
 typedef long long     off_t;
