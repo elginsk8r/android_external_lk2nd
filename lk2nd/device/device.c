@@ -160,6 +160,18 @@ static void parse_dtb(const void *dtb)
 
 	lk2nd_dev.sd_mmc_slot_number = sdhc_slot_get(dtb, node);
 
+	val = fdt_getprop(dtb, node, "lk2nd-android,boot-partition", &len);
+	if (val && len > 0)
+		lk2nd_dev.android.boot_partition = strndup(val, len);
+
+	val = fdt_getprop(dtb, node, "lk2nd-android,recovery-partition", &len);
+	if (val && len > 0)
+		lk2nd_dev.android.recovery_partition = strndup(val, len);
+
+	val = fdt_getprop(dtb, node, "lk2nd-android,recovery-is-boot", &len);
+	if (len >= 0)
+		lk2nd_dev.android.use_boot_for_recovery = true;
+
 	dprintf(INFO, "Detected device: %s (compatible: %s)\n",
 		lk2nd_dev.model, lk2nd_dev.compatible);
 
@@ -229,6 +241,29 @@ unsigned char *lk2nd_device_update_cmdline(const char *cmdline, enum boot_type b
 		return concat_cmdline(cmdline, lk2nd_dev.cmdline);
 #endif
 	return update_cmdline(cmdline);
+}
+
+char *lk2nd_get_android_partition(char *ptn_name)
+{
+#if WITH_LK2ND_DEVICE_2ND
+	if (!strcmp(ptn_name, "boot")
+			&& lk2nd_dev.android.boot_partition) {
+		return lk2nd_dev.android.boot_partition;
+	}
+	if (!strcmp(ptn_name, "recovery")
+			&& lk2nd_dev.android.recovery_partition) {
+		return lk2nd_dev.android.recovery_partition;
+	}
+#endif
+	return ptn_name;
+}
+
+bool lk2nd_android_recovery_as_boot(void)
+{
+#if WITH_LK2ND_DEVICE_2ND
+	return lk2nd_dev.android.use_boot_for_recovery;
+#endif
+	return false;
 }
 
 static void lk2nd_device_fastboot_register(void)
