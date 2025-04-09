@@ -23,6 +23,12 @@ struct lk2nd_menu_keys {
 	const char *select;
 };
 
+struct lk2nd_android {
+	const char *boot_partition;
+	const char *recovery_partition;
+	bool use_boot_for_recovery;
+};
+
 struct lk2nd_device {
 	const void *dtb;
 
@@ -37,6 +43,7 @@ struct lk2nd_device {
 	uint32_t sd_mmc_slot_number;
 
 	struct lk2nd_panel panel;
+	struct lk2nd_android android;
 
 #if WITH_LK2ND_DEVICE_2ND
 	const char *cmdline;

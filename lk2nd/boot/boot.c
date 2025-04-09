@@ -23,6 +23,7 @@
 static void lk2nd_scan_devices(void)
 {
 	struct bdev_struct *bdevs = bio_get_bdevs();
+	char *ptn_name = lk2nd_get_android_partition("boot");
 	char mountpoint[16];
 	bdev_t *bdev;
 	int ret;
@@ -43,7 +44,7 @@ static void lk2nd_scan_devices(void)
 		 * there but still wants to make use of lk2nd's device database.
 		 */
 		if (bdev->size < LK2ND_BOOT_MIN_SIZE &&
-		    !(bdev->label && !strncmp(bdev->label, "boot", strlen("boot"))))
+		    !(bdev->label && !strncmp(bdev->label, ptn_name, strlen(ptn_name))))
 			continue;
 
 		snprintf(mountpoint, sizeof(mountpoint), "/%s", bdev->name);

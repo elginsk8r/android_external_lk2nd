@@ -1582,7 +1582,7 @@ void get_recovery_dtbo_info(uint32_t *dtbo_size, void **dtbo_buf)
 
 bool detect_android_from_mmc(void)
 {
-	const char *ptn_names[] = {"boot", "real_boot"};
+	const char *ptn_name = lk2nd_get_android_partition("boot");
 	unsigned int i;
 	int index = INVALID_PTN;
 	unsigned long long ptn = 0;
@@ -1594,20 +1594,15 @@ bool detect_android_from_mmc(void)
 	if (detected)
 		return result;
 
-	for (i = 0; i < ARRAY_SIZE(ptn_names); i++) {
-		index = partition_get_index(ptn_names[i]);
-		if (index != INVALID_PTN) {
-			ptn = partition_get_offset(index);
-			image_size = partition_get_size(index);
-		}
-		if (index != INVALID_PTN && ptn != 0 && image_size != 0) {
-			partition_found = true;
-			break;
-		}
-		dprintf(CRITICAL, "ERROR: No %s partition found\n", ptn_names[i]);
+	index = partition_get_index(ptn_name);
+	if (index != INVALID_PTN) {
+		ptn = partition_get_offset(index);
+		image_size = partition_get_size(index);
 	}
 
+	partition_found = index != INVALID_PTN && ptn != 0 && image_size != 0;
 	if (!partition_found) {
+		dprintf(CRITICAL, "ERROR: No %s partition found\n", ptn_name);
 		detected = true;
 		return result;
 	}
@@ -1665,7 +1660,7 @@ int boot_linux_from_mmc(void)
 	void *vbmeta_image_buf = NULL;
 	uint32_t vbmeta_image_sz = 0;
 #endif
-	char *ptn_name = "boot";
+	char *ptn_name = lk2nd_get_android_partition("boot");
 #if DEVICE_TREE
 	void * image_buf = NULL;
 	unsigned int dtb_size = 0;
@@ -1679,11 +1674,16 @@ int boot_linux_from_mmc(void)
 #endif
 	struct kernel64_hdr *kptr = NULL;
 	int current_active_slot = INVALID;
+	char *recovery_name = lk2nd_get_android_partition("recovery");
 
 	if (detect_android_from_mmc() && check_format_bit())
 		boot_into_recovery = 1;
 
-	if (!IS_ENABLED(ABOOT_STANDALONE) && !boot_into_recovery) {
+	bool recovery_available = boot_into_recovery
+			&& partition_get_index(recovery_name) != INVALID_PTN
+			&& !lk2nd_android_recovery_as_boot();
+
+	if (!IS_ENABLED(ABOOT_STANDALONE) && !recovery_available) {
 		memset(ffbm_mode_string, '\0', sizeof(ffbm_mode_string));
 		rcode = get_ffbm(ffbm_mode_string, sizeof(ffbm_mode_string));
 		if (rcode <= 0) {
@@ -1701,10 +1701,8 @@ int boot_linux_from_mmc(void)
 		goto unified_boot;
 	}
 
-	if (boot_into_recovery) {
-		if (partition_get_index("recovery") != INVALID_PTN) {
-			ptn_name = "recovery";
-		}
+	if (recovery_available) {
+		ptn_name = recovery_name;
 	}
 
 	index = partition_get_index(ptn_name);
@@ -1791,7 +1789,7 @@ int boot_linux_from_mmc(void)
 			* Validating the recovery offset and size.
 			* Extracting recovery dtbo to be used as dtbo.
 	*/
-	if (boot_into_recovery &&
+	if (recovery_available &&
 		hdr->header_version == BOOT_HEADER_VERSION_ONE)
 	{
 		struct boot_img_hdr_v1 *hdr1 =
@@ -1907,8 +1905,7 @@ int boot_linux_from_mmc(void)
 	}
 	else
 	{
-		dprintf(INFO, "Loading (%s) image (%d): start\n",
-				(!boot_into_recovery ? "boot" : "recovery"),imagesize_actual);
+		dprintf(INFO, "Loading (%s) image (%d): start\n",ptn_name,imagesize_actual);
 	}
 	bs_set_timestamp(BS_KERNEL_LOAD_START);
 
@@ -1932,8 +1929,7 @@ int boot_linux_from_mmc(void)
 	}
 	else
 	{
-		dprintf(INFO, "Loading (%s) image (%d): done\n",
-			(!boot_into_recovery ? "boot" : "recovery"),imagesize_actual);
+		dprintf(INFO, "Loading (%s) image (%d): done\n",ptn_name,imagesize_actual);
 
 	}
 	bs_set_timestamp(BS_KERNEL_LOAD_DONE);
@@ -1996,7 +1992,7 @@ int boot_linux_from_mmc(void)
 	info.header_version = hdr->header_version;
 	info.multi_slot_boot = partition_multislot_is_supported();
 	info.bootreason_alarm = boot_reason_alarm;
-	info.bootinto_recovery = boot_into_recovery;
+	info.bootinto_recovery = recovery_available;
 	status = load_image_and_auth(&info);
 	if(status)
 		return -1;
