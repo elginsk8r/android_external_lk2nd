@@ -72,9 +72,6 @@ DEFINES += SKIP_UPDATE_ANDROID_FSTAB=1
 # Enable "fastboot oem help" for a list of supported fastboot commands
 DEFINES += FASTBOOT_HELP=1
 
-# Enable Android dynamic partitions support
-DEFINES += DYNAMIC_PARTITION_SUPPORT=1
-
 # Allow entering fastboot after forced reset
 DEFINES := $(filter-out USER_FORCE_RESET_SUPPORT=1, $(DEFINES))
 
