@@ -203,6 +203,7 @@ static const char *warmboot_cmdline = " qpnp-power-on.warm_boot=1";
 static const char *baseband_apq_nowgr   = " androidboot.baseband=baseband_apq_nowgr";
 static const char *androidboot_slot_suffix = " androidboot.slot_suffix=";
 static const char *skip_ramfs = " skip_initramfs";
+static const char *androidboot_normal = " androidboot.force_normal_boot=1";
 
 #if HIBERNATION_SUPPORT
 static const char *resume = " resume=/dev/mmcblk0p";
@@ -745,6 +746,11 @@ unsigned char *update_cmdline(const char * cmdline)
 			cmdline_len += strlen(skip_ramfs);
 	}
 
+	if (lk2nd_android_recovery_as_boot() && !boot_into_recovery)
+	{
+		cmdline_len += strlen(androidboot_normal);
+	}
+
 #if HIBERNATION_SUPPORT
 	if (platform_boot_dev_isemmc())
 	{
@@ -1040,6 +1046,13 @@ unsigned char *update_cmdline(const char * cmdline)
 #endif
 		}
 
+		if (lk2nd_android_recovery_as_boot() && !boot_into_recovery)
+		{
+			if (have_cmdline) --dst;
+			src = androidboot_normal;
+			while ((*dst++ = *src++));
+		}
+
 #if HIBERNATION_SUPPORT
 		if (swap_ptn_index != INVALID_PTN)
 		{
@@ -1221,6 +1234,8 @@ void boot_linux(void *kernel, unsigned *tags,
 		boot_type |= BOOT_ARM64;
 	if (strstr(cmdline, "androidboot"))
 		boot_type |= BOOT_ANDROID;
+	if (boot_into_recovery)
+		boot_type |= BOOT_RECOVERY;
 	if (strcmp(cmdline, "lk2nd") == 0)
 		boot_type |= BOOT_LK2ND;
 
