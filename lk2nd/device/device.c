@@ -237,7 +237,7 @@ unsigned char *lk2nd_device_update_cmdline(const char *cmdline, enum boot_type b
 		cmdline = "lk2nd.compatible=" LK2ND_COMPATIBLE;
 #endif
 #if WITH_LK2ND_DEVICE_2ND
-	if (lk2nd_dev.cmdline)
+	if (lk2nd_dev.cmdline && (boot_type & BOOT_DOWNSTREAM))
 		return concat_cmdline(cmdline, lk2nd_dev.cmdline);
 #endif
 	return update_cmdline(cmdline);
