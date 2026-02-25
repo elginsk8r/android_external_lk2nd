@@ -242,7 +242,9 @@ unsigned char *lk2nd_device_update_cmdline(const char *cmdline, enum boot_type b
 		(boot_type & BOOT_ANDROID) && !(boot_type & BOOT_RECOVERY)) {
 		lk2nd_cmdline = concat_cmdline(cmdline, "androidboot.force_normal_boot=1");
 	}
-	return concat_cmdline(lk2nd_cmdline, lk2nd_dev.cmdline);
+	if (boot_type & BOOT_DOWNSTREAM) {
+		return concat_cmdline(lk2nd_cmdline, lk2nd_dev.cmdline);
+	}
 #endif
 	return update_cmdline(cmdline);
 }
