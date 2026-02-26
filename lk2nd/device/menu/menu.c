@@ -291,6 +291,8 @@ void display_default_image_on_screen(void)
 	struct fbcon_config *fb = fbcon_display();
 	int y, incr;
 
+	fbcon_clear(); // clear screen with Black color
+
 	/*
 	 * Make sure the specified line lenght fits on the screen.
 	 */
