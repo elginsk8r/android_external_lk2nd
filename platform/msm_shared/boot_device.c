@@ -114,7 +114,7 @@ void platform_boot_dev_cmdline(char *buf, uint32_t buf_size)
 		case BOOT_DEFAULT:
 #endif
 		case BOOT_EMMC:
-			snprintf(buf, buf_size, "%x.sdhci", ((struct mmc_device *)dev)->host.base);
+			snprintf(buf, buf_size, "%x.mmc", ((struct mmc_device *)dev)->host.base);
 			break;
 		default:
 			dprintf(CRITICAL,"ERROR: Unexpected boot_device val=%x",val);
